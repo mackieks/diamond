@@ -2,7 +2,7 @@
 
 High-level overview: GCVideo Lite decoder takes Wii VI (BT.656-like format, 54MHz bus clock, YCbCr422), classifies the video mode, and stores it in a 32-line ring buffer. 
 
-The line buffer crosses into the LCD pixel clock domain, where a scaler block performs color adjustment and interpolation based on the user's preferences, then converts to RGB. The OSD is composited onto the RGB stream by a before it's sent to the parallel RGB LCD.
+The line buffer crosses into the LCD pixel clock domain, where a scaler block performs color adjustment and interpolation based on the user's preferences, then converts to RGB. The OSD is composited onto the RGB stream by a series of small state machines before it's sent to the parallel RGB LCD.
 
 <img src="../images/rtl_block_diagram.png" /> 
 
