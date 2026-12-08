@@ -1,0 +1,71 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1NR-9C" pn="GW1NR-LV9QN88PC6/I5">gw1nr9c-004</Device>
+    <FileList>
+        <File path="src/common/math_pkg.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/panel_pkg.sv" type="file.verilog" enable="1"/>
+        <File path="src/frontend/in_timing_pkg.sv" type="file.verilog" enable="1"/>
+        <File path="src/linestore/line_store_pkg.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/settings_pkg.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/scaler_pkg.sv" type="file.verilog" enable="1"/>
+        <File path="src/video/colour_pkg.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/out_ctrl_pkg.sv" type="file.verilog" enable="1"/>
+        <File path="src/top/lcd_top.sv" type="file.verilog" enable="1"/>
+        <File path="src/top/lcd_clock.sv" type="file.verilog" enable="1"/>
+        <File path="src/common/sync_level.sv" type="file.verilog" enable="1"/>
+        <File path="src/common/sync_level_clr.sv" type="file.verilog" enable="1"/>
+        <File path="src/common/sync_toggle.sv" type="file.verilog" enable="1"/>
+        <File path="src/top/vclk_watchdog.sv" type="file.verilog" enable="1"/>
+        <File path="src/top/key_button.sv" type="file.verilog" enable="1"/>
+        <File path="src/top/settings_boot.sv" type="file.verilog" enable="1"/>
+        <File path="src/top/panel_select.sv" type="file.verilog" enable="1"/>
+        <File path="src/top/pll_reset_ctrl.sv" type="file.verilog" enable="1"/>
+        <File path="src/top/clock_source.sv" type="file.verilog" enable="1"/>
+        <File path="src/top/lcd_pins.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/frame_start.sv" type="file.verilog" enable="1"/>
+        <File path="src/common/toggle_on_pulse.sv" type="file.verilog" enable="1"/>
+        <File path="src/common/sync_event.sv" type="file.verilog" enable="1"/>
+        <File path="src/frontend/vi_input_capture.sv" type="file.verilog" enable="1"/>
+        <File path="src/frontend/gc_decoder.sv" type="file.verilog" enable="1"/>
+        <File path="src/frontend/in_timing.sv" type="file.verilog" enable="1"/>
+        <File path="src/linestore/line_store.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/udiv.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/out_ctrl.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/report_crossing.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/window_policy.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/frame_timing.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/lcd_raster.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/line_mapper.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/scaler.sv" type="file.verilog" enable="1"/>
+        <File path="src/video/colour_ctl.sv" type="file.verilog" enable="1"/>
+        <File path="src/video/colour_adj.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/lcd_spi_init.sv" type="file.verilog" enable="1"/>
+        <File path="src/output/backlight_pwm.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_render.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_memory.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_compositor.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_draw.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_text.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_bar.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_logo.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_fill.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_menu.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_settings.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_status.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/status_values.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/status_format.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/status_number.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/osd_selftest.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/settings_flash.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/flash_read.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/flash_erase.sv" type="file.verilog" enable="1"/>
+        <File path="src/osd/flash_program.sv" type="file.verilog" enable="1"/>
+        <File path="src/ctrl/gc_joybus.sv" type="file.verilog" enable="1"/>
+        <File path="src/ctrl/gc_events.sv" type="file.verilog" enable="1"/>
+        <File path="constraints/board.cst" type="file.cst" enable="1"/>
+        <File path="constraints/lcd.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

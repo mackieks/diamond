@@ -1,0 +1,4 @@
+# Gowin build outputs (the project's process options are kept)
+gateware/impl/*
+!gateware/impl/diamond_lcd_process_config.json
+*.gprj.user

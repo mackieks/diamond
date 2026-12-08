@@ -1,0 +1,10 @@
+# KiCad: backups, lock files, caches and per-user project state
+*-backups/
+*.kicad_prl
+*.lck
+~*
+_autosave-*
+fp-info-cache
+*.bak
+*.kicad_sch-bak
+*.kicad_pcb-bak
