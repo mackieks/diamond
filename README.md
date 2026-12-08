@@ -45,7 +45,7 @@ Diamond uses a very cheap QFN FPGA, making custom boards easy to spin up. The ga
 - 4.0" 54-pin 640x480 LCD, NV3052C ([datasheet](https://cdn.shopify.com/s/files/1/0908/4541/3685/files/ET040VG02-T_SPEC-1.pdf))
 - 5.7" 40-pin 640x480 LCD, JD9168 ([datasheet](https://cdn.shopify.com/s/files/1/0908/4541/3685/files/3400788226Specification_TL057VGH02-B1751C_REV1.0.pdf?v=1775622925))
 
-Other 3.3V 800x480 and 640x480 dotclock parallel RGB24 LCDs will probably work with Diamond out of the box. Diamond strives to generate highly compliant output modelines (i.e. integer Check your LCD's pinout against the datasheets linked above.
+Other 3.3V 800x480 and 640x480 dotclock parallel RGB24 LCDs will probably work with Diamond out of the box. Diamond strives to generate highly compliant output modelines (i.e. short vBlank, integer number of lines per frame, etc.) Check your LCD's pinout against the datasheets linked above.
 
 The 5.0" 640x480 LCD (ZJ050-NA08C) requires additional voltage rails, which Diamond does not generate or provide out of the box. Better to stick with modern panels that run on 3.3V.  
 
