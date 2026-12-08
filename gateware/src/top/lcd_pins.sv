@@ -16,9 +16,13 @@
 //      and DOTCLK change at the same clk_lcd edge with matched delays. DOTCLK is
 //      clk_lcd itself and runs while enabled; the panel samples on its falling edge,
 //      half a clock into the bit (i_dot_invert swaps the edges)
+//
+// SIM = 1: the ODDRs as plain registers
 // -----------------------------------------------------------------------------
 
-module lcd_pins (
+module lcd_pins #(
+    parameter SIM = 0
+)(
     input  wire        i_clk,
     input  wire        i_rst,            // asynchronous, active high
 
@@ -129,31 +133,46 @@ assign pin_d            = driving ? raster_pins : QUIET_PINS;
 assign pin_q            = pin_q_bits;
 
 generate
-    genvar oi;
-    for (oi = 0; oi < PIN_COUNT; oi = oi + 1) begin : g_pin
-        ODDR u_o (
-            .Q0  (pin_q_bits[oi]),
+    if (SIM) begin : g_simout
+        // a model of the output registers for simulation. The dot clock's is written on
+        // both clock edges, which is why these are plain "always" blocks
+        logic [PIN_COUNT-1:0] pins_model   = QUIET_PINS;
+        logic                 dotclk_model = 1'b0;
+        always @(posedge i_clk) begin : rising_edge
+            pins_model   <= pin_d;
+            dotclk_model <= dot_rise;
+        end
+        always @(negedge i_clk) begin : falling_edge
+            dotclk_model <= dot_fall;
+        end
+        assign pin_q_bits   = pins_model;
+        assign o_lcd_dotclk = dotclk_model;
+    end else begin : g_oddr
+        genvar oi;
+        for (oi = 0; oi < PIN_COUNT; oi = oi + 1) begin : g_pin
+            ODDR u_o (
+                .Q0  (pin_q_bits[oi]),
+                .Q1  (),
+                .D0  (pin_d[oi]),
+                .D1  (pin_d[oi]),
+                .TX  (1'b0),
+                .CLK (i_clk)
+            );
+            defparam u_o.INIT = 1'b0;
+            defparam u_o.TXCLK_POL = 1'b0;
+        end
+        ODDR u_dot (
+            .Q0  (o_lcd_dotclk),
             .Q1  (),
-            .D0  (pin_d[oi]),
-            .D1  (pin_d[oi]),
+            .D0  (dot_rise),
+            .D1  (dot_fall),
             .TX  (1'b0),
             .CLK (i_clk)
         );
-        defparam u_o.INIT = 1'b0;
-        defparam u_o.TXCLK_POL = 1'b0;
+        defparam u_dot.INIT = 1'b0;
+        defparam u_dot.TXCLK_POL = 1'b0;
     end
 endgenerate
-
-ODDR u_dot (
-    .Q0  (o_lcd_dotclk),
-    .Q1  (),
-    .D0  (dot_rise),
-    .D1  (dot_fall),
-    .TX  (1'b0),
-    .CLK (i_clk)
-);
-defparam u_dot.INIT = 1'b0;
-defparam u_dot.TXCLK_POL = 1'b0;
 
 assign o_enabled = enabled;
 assign o_quiet   = quiet_r;

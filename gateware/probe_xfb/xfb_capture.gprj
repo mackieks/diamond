@@ -1,0 +1,18 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1NR-9C" pn="GW1NR-LV9QN88PC6/I5">gw1nr9c-004</Device>
+    <FileList>
+        <File path="../src/probe/xfb_capture_top.sv" type="file.verilog" enable="1"/>
+        <File path="../src/probe/joybus_sniff.sv" type="file.verilog" enable="1"/>
+        <File path="../src/common/sync_toggle.sv" type="file.verilog" enable="1"/>
+        <File path="../src/common/sync_level.sv" type="file.verilog" enable="1"/>
+        <File path="../src/frontend/vi_input_capture.sv" type="file.verilog" enable="1"/>
+        <File path="../src/frontend/gc_decoder.sv" type="file.verilog" enable="1"/>
+        <File path="../constraints/board.cst" type="file.cst" enable="1"/>
+        <File path="../constraints/xfb_capture.sdc" type="file.sdc" enable="1"/>
+        <File path="../src/probe/xfb_capture.rao" type="file.gao" enable="1"/>
+    </FileList>
+</Project>

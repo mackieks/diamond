@@ -31,7 +31,8 @@
 // -----------------------------------------------------------------------------
 
 module lcd_spi_init #(
-    parameter CLK_FREQ = 31_250_000
+    parameter CLK_FREQ = 31_250_000,
+    parameter MS_DIV   = 1                 // simulation: divide every delay
 )(
     input  wire        i_clk,
     input  wire        i_start,            // one clock
@@ -49,7 +50,7 @@ module lcd_spi_init #(
     output wire        o_done
 );
 
-localparam integer TICKS_PER_MS = (CLK_FREQ / 1000) / 16;    // ticks at i_clk / 16
+localparam integer TICKS_PER_MS = (CLK_FREQ / 1000) / 16 / MS_DIV;    // ticks at i_clk / 16
 localparam integer TICK_BITS    = $clog2(TICKS_PER_MS + 1);
 localparam [7:0]   RESET_MS     = 8'd100;                             // each reset phase
 

@@ -37,7 +37,8 @@ localparam [3:0] LEVEL_MIDDLE = 4'd5;
 // ============================================================ the defaults
 // every setting's default: what a fresh flash gives, and what Reset to Defaults sets
 // (but for the panel type, which is hardware: Reset to Defaults leaves it alone).
-// This is the one place to change a default; nothing else in the design holds one
+// This is the one place to change a default; nothing else in the design holds one.
+// A build variant may start from other scaling choices (src/config/crop does)
 
 // ---- Scaling page
 localparam DEFAULT_NTSC_STRETCH       = 1'b0;    // NTSC Vertical Mode: 0 Letterbox / 1 Stretch
@@ -94,7 +95,7 @@ localparam integer SETTINGS_BITS = 43;      // the width of settings_t
 
 // ============================================================ the scaling word
 // the scaling choices as one word, for out_ctrl: the six choices above in the same
-// order, and above them a "no interpolation" switch that no setting drives
+// order, and above them the build's "no interpolation" switch
 localparam integer SCALE_NTSC_STRETCH       = 0;
 localparam integer SCALE_PAL_CROP           = 1;
 localparam integer SCALE_NTSC_CROP_640      = 2;
@@ -103,5 +104,15 @@ localparam integer SCALE_NTSC_PILLARBOX_800 = 4;
 localparam integer SCALE_PAL_PILLARBOX_800  = 5;
 localparam integer SCALE_NEAREST            = 6;    // no interpolation: the nearest source pixel
 localparam integer SCALE_BITS               = 7;
+
+// the defaults above as that word, with interpolation on: what a build starts from
+// (lcd_top's SCALE_CFG) unless its variant says otherwise
+localparam [SCALE_BITS-1:0] DEFAULT_SCALING =
+    (DEFAULT_NTSC_STRETCH       << SCALE_NTSC_STRETCH)       |
+    (DEFAULT_PAL_CROP           << SCALE_PAL_CROP)           |
+    (DEFAULT_NTSC_CROP_640      << SCALE_NTSC_CROP_640)      |
+    (DEFAULT_PAL_CROP_640       << SCALE_PAL_CROP_640)       |
+    (DEFAULT_NTSC_PILLARBOX_800 << SCALE_NTSC_PILLARBOX_800) |
+    (DEFAULT_PAL_PILLARBOX_800  << SCALE_PAL_PILLARBOX_800);
 
 endpackage

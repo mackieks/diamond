@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>vijtag</name>
+  <coder>Diamond</coder>
+  <version>1</version>
+  <short_description>FPGA flash programmer over the video bus</short_description>
+  <long_description>Loads diamond_lcd.fs from the USB drive and writes it to the GW1NR-9's embedded flash, with three bits of the VI's digital video bus jumpered to the FPGA's JTAG pins (TCK, TMS, TDI).</long_description>
+</app>

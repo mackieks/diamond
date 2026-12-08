@@ -1,4 +1,25 @@
-# Gowin build outputs (the project's process options are kept)
+# Gowin build outputs (the projects' process options are kept)
 gateware/impl/*
-!gateware/impl/diamond_lcd_process_config.json
+!gateware/impl/project_process_config.json
+gateware/probe_rec/impl/*
+!gateware/probe_rec/impl/project_process_config.json
+gateware/probe_lcd/impl/*
+!gateware/probe_lcd/impl/project_process_config.json
+gateware/probe_xfb/impl/*
+!gateware/probe_xfb/impl/xfb_capture_process_config.json
+gateware/probe_jtagsel/
+gateware/probe_jtagsel_self/
+gateware/build_lcd*/
+gateware/*.log
 *.gprj.user
+*.rao
+*.gao
+
+# simulation outputs
+gateware/sim/work/
+__pycache__/
+
+# Wii app build outputs
+software/*/build/
+software/*/*.elf
+software/*/*.map

@@ -24,6 +24,14 @@ module backlight_pwm #(
 
 localparam integer PERIOD = CLK_HZ / PWM_HZ;     // clocks per PWM period
 
+// synthesis translate_off
+initial begin
+    if (PERIOD != 25_000) begin
+        $display("ERROR backlight_pwm: the duty table is in clocks of a 25 000-clock period");
+    end
+end
+// synthesis translate_on
+
 // ---- level from the OSD
 wire [3:0]  level;                    // i_level in this clock domain
 

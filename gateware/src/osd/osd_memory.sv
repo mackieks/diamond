@@ -7,8 +7,9 @@
 // latency: o_glyph_data and o_layout_data_early come one clock after their address,
 // o_layout_data two clocks after (one more register, for timing)
 //
-// the memories (their contents are the generated files in src/osd/gen/):
-//   the glyph ROM, 1K x 16: glyph and icon columns (bit i = pixel row i)
+// the memories (both written by tools/osd_gen.py into src/osd/gen/):
+//   the glyph ROM, 1K x 16: glyph and icon columns (bit i = pixel row i), then the demo
+//     script at DEMO_BASE
 //   the layout RAM, 1K x 18, true dual port:
 //     element lists (LIST_*), two words per element:
 //       word 0 = row [8:0], height [13:9], kind [17:14]
@@ -23,12 +24,14 @@
 //     logo column masks at LOGO_BASE: dot rows [11:0], gap code [13:12]
 //     the Status formatter program at FMT_BASE (osd_status)
 //
-// who reads: the glyph ROM is osd_draw's. So is the layout RAM while a window's line is
-// being drawn (i_render_busy); the rest of the time it is osd_status's, to read and to
-// write
+// who reads: while a window's line is being drawn (i_render_busy) the addresses are
+// osd_draw's. The rest of the time the layout RAM is osd_status's, to read and to write,
+// and in the osddemo build (DEMO = 1) the glyph ROM is the demo script's
 // -----------------------------------------------------------------------------
 
-module osd_memory (
+module osd_memory #(
+    parameter DEMO = 0                      // 1: the demo script reads the glyph ROM too
+)(
     input  wire        i_clk,
 
     // ---- osd_draw, while it draws
@@ -36,11 +39,12 @@ module osd_memory (
     input  wire [9:0]  i_draw_glyph_addr,
     input  wire [9:0]  i_draw_layout_addr,
 
-    // ---- osd_status, while it doesn't
+    // ---- osd_status and the demo script, while it doesn't
     input  wire [9:0]  i_status_addr,
     input  wire        i_status_we,
     input  wire [9:0]  i_status_waddr,
     input  wire [17:0] i_status_wdata,
+    input  wire [9:0]  i_demo_addr,
 
     // ---- the data, to all of them
     output wire [15:0] o_glyph_data,
@@ -69,8 +73,17 @@ initial begin
 end
 
 // ============================================================ the glyph ROM
+wire [9:0] glyph_rom_addr;
+generate
+    if (DEMO) begin : g_demo
+        assign glyph_rom_addr = i_render_busy ? i_draw_glyph_addr : i_demo_addr;
+    end else begin : g_no_demo
+        assign glyph_rom_addr = i_draw_glyph_addr;
+    end
+endgenerate
+
 always_ff @(posedge i_clk) begin : glyph_rom_read
-    glyph_data <= glyph_rom[i_draw_glyph_addr];
+    glyph_data <= glyph_rom[glyph_rom_addr];
 end
 
 // ============================================================ the layout RAM

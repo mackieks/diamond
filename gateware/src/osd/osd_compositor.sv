@@ -17,7 +17,7 @@
 //   showing a line, each pixel's 2-bit class picks its colour: PX_BACKDROP the video
 //     dimmed, then white, red, blue. Outside the windows the video passes through
 //   from line IDLE_LINE on no window is drawn; o_idle_start marks the start of that time
-//     (osd_status then has the layout RAM)
+//     (osd_status and the demo script then have the memories)
 //
 // naming: s1_ / s2_ are the two stages of the display pipeline
 // -----------------------------------------------------------------------------
@@ -73,6 +73,14 @@ typedef struct packed {
     logic [23:0] rgb;
 } raster_t;
 localparam raster_t RASTER_IDLE = {1'b1, 1'b1, 1'b0, 24'd0};       // syncs high, DE low, black
+
+// synthesis translate_off
+initial begin
+    if (OSD_WIN_W > LB_HALF) begin
+        $display("ERROR osd_compositor: the menu window is wider than a line-buffer half");
+    end
+end
+// synthesis translate_on
 
 // ============================================================ declarations
 // ---- raster position

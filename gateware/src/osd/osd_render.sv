@@ -15,12 +15,13 @@
 //      columns are in osd_memory
 //   3. showing a line, osd_compositor turns each class into a colour: the backdrop is
 //      the video dimmed. Outside the windows the video passes through
-//   4. from line IDLE_LINE on (no window there) osd_draw is idle, and osd_status has
-//      the layout RAM; o_idle_start marks the start of that time
+//   4. from line IDLE_LINE on (no window there) osd_draw is idle, and osd_status and the
+//      demo script have the memories; o_idle_start marks the start of that time
 // -----------------------------------------------------------------------------
 
 module osd_render #(
-    parameter IDLE_LINE = 400
+    parameter IDLE_LINE = 400,
+    parameter DEMO      = 0                 // 1: the demo script reads the glyph ROM too
 )(
     input  wire        i_clk,
     input  wire        i_panel800,
@@ -48,13 +49,15 @@ module osd_render #(
     input  wire [5:0]  i_scan_modes,
     input  wire [9:0]  i_tests,             // self-test: 1 = heart
 
-    // the layout RAM for osd_status, while the renderer is idle
+    // memory access for osd_status and the demo script while the renderer is idle
     output wire        o_idle_start,        // one clock: the idle time starts
     input  wire [9:0]  i_status_addr,
     output wire [17:0] o_layout_data,       // 1 clock after i_status_addr
     input  wire        i_status_we,
     input  wire [9:0]  i_status_waddr,
     input  wire [17:0] i_status_wdata,
+    input  wire [9:0]  i_demo_addr,
+    output wire [15:0] o_glyph_data,        // 1 clock after i_demo_addr
 
     // the layout RAM's second port for the NV3052C init sequence (i_init_clk)
     input  wire        i_init_clk,
@@ -149,7 +152,9 @@ osd_draw #(
 );
 
 // ============================================================ the memories
-osd_memory u_memory (
+osd_memory #(
+    .DEMO (DEMO)
+) u_memory (
     .i_clk               (i_clk),
     .i_render_busy       (render_busy),
     .i_draw_glyph_addr   (draw_glyph_addr),
@@ -158,6 +163,7 @@ osd_memory u_memory (
     .i_status_we         (i_status_we),
     .i_status_waddr      (i_status_waddr),
     .i_status_wdata      (i_status_wdata),
+    .i_demo_addr         (i_demo_addr),
     .o_glyph_data        (glyph_data),
     .o_layout_data_early (layout_data_early),
     .o_layout_data       (layout_data),
@@ -167,6 +173,8 @@ osd_memory u_memory (
 );
 
 // ============================================================ outputs
+// osd_status and the demo script read the same data
 assign o_layout_data = layout_data_early;
+assign o_glyph_data  = glyph_data;
 
 endmodule

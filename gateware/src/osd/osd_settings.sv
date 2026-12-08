@@ -14,7 +14,11 @@
 // A setting takes effect at once; Save & Exit stores o_settings
 // -----------------------------------------------------------------------------
 
-module osd_settings (
+module osd_settings #(
+    // the scaling choices a fresh flash has, one bit each (settings_pkg::SCALE_*):
+    // settings_pkg's defaults, unless the build variant changes one
+    parameter [settings_pkg::SCALE_BITS-1:0] SCALE_DEFAULT = settings_pkg::DEFAULT_SCALING
+)(
     input  wire        i_clk,
 
     // the panel in use: stored with the settings, but chosen elsewhere (panel_select)
@@ -58,12 +62,12 @@ module osd_settings (
 
 // ---- the settings. Each starts at its default (settings_pkg), which is what a fresh
 // flash gives
-logic       ntsc_stretch       = settings_pkg::DEFAULT_NTSC_STRETCH;
-logic       pal_crop           = settings_pkg::DEFAULT_PAL_CROP;
-logic       ntsc_crop_640      = settings_pkg::DEFAULT_NTSC_CROP_640;
-logic       pal_crop_640       = settings_pkg::DEFAULT_PAL_CROP_640;
-logic       ntsc_pillarbox_800 = settings_pkg::DEFAULT_NTSC_PILLARBOX_800;
-logic       pal_pillarbox_800  = settings_pkg::DEFAULT_PAL_PILLARBOX_800;
+logic       ntsc_stretch       = SCALE_DEFAULT[settings_pkg::SCALE_NTSC_STRETCH];
+logic       pal_crop           = SCALE_DEFAULT[settings_pkg::SCALE_PAL_CROP];
+logic       ntsc_crop_640      = SCALE_DEFAULT[settings_pkg::SCALE_NTSC_CROP_640];
+logic       pal_crop_640       = SCALE_DEFAULT[settings_pkg::SCALE_PAL_CROP_640];
+logic       ntsc_pillarbox_800 = SCALE_DEFAULT[settings_pkg::SCALE_NTSC_PILLARBOX_800];
+logic       pal_pillarbox_800  = SCALE_DEFAULT[settings_pkg::SCALE_PAL_PILLARBOX_800];
 logic [3:0] backlight          = settings_pkg::DEFAULT_BACKLIGHT;
 logic       chroma_soft        = settings_pkg::DEFAULT_CHROMA_SOFT;
 logic [1:0] osd_timeout        = settings_pkg::DEFAULT_OSD_TIMEOUT;
@@ -74,6 +78,19 @@ logic [3:0] scanline_level     = settings_pkg::DEFAULT_SCANLINE_LEVEL;
 logic [3:0] colour_temp        = settings_pkg::DEFAULT_COLOUR_TEMP;
 logic [5:0] scanline_modes     = settings_pkg::DEFAULT_SCANLINE_MODES;
 logic       controller_poll    = settings_pkg::DEFAULT_CONTROLLER_POLL;
+
+// synthesis translate_off
+initial begin
+    if (settings_pkg::DEFAULT_BACKLIGHT > settings_pkg::LEVEL_MAX ||
+        settings_pkg::DEFAULT_CONTRAST > settings_pkg::LEVEL_MAX ||
+        settings_pkg::DEFAULT_SATURATION > settings_pkg::LEVEL_MAX ||
+        settings_pkg::DEFAULT_GAMMA > settings_pkg::LEVEL_MAX ||
+        settings_pkg::DEFAULT_SCANLINE_LEVEL > settings_pkg::LEVEL_MAX ||
+        settings_pkg::DEFAULT_COLOUR_TEMP > settings_pkg::LEVEL_MAX) begin
+        $display("ERROR osd_settings: a default level in settings_pkg is above LEVEL_MAX");
+    end
+end
+// synthesis translate_on
 
 always_ff @(posedge i_clk) begin : settings
     // 1. the stored settings (lcd_top applies the panel type itself)
@@ -112,12 +129,12 @@ always_ff @(posedge i_clk) begin : settings
 
     // 3. Reset to Defaults: live now, Save & Exit stores them
     if (i_reset) begin
-        ntsc_stretch       <= settings_pkg::DEFAULT_NTSC_STRETCH;
-        pal_crop           <= settings_pkg::DEFAULT_PAL_CROP;
-        ntsc_crop_640      <= settings_pkg::DEFAULT_NTSC_CROP_640;
-        pal_crop_640       <= settings_pkg::DEFAULT_PAL_CROP_640;
-        ntsc_pillarbox_800 <= settings_pkg::DEFAULT_NTSC_PILLARBOX_800;
-        pal_pillarbox_800  <= settings_pkg::DEFAULT_PAL_PILLARBOX_800;
+        ntsc_stretch       <= SCALE_DEFAULT[settings_pkg::SCALE_NTSC_STRETCH];
+        pal_crop           <= SCALE_DEFAULT[settings_pkg::SCALE_PAL_CROP];
+        ntsc_crop_640      <= SCALE_DEFAULT[settings_pkg::SCALE_NTSC_CROP_640];
+        pal_crop_640       <= SCALE_DEFAULT[settings_pkg::SCALE_PAL_CROP_640];
+        ntsc_pillarbox_800 <= SCALE_DEFAULT[settings_pkg::SCALE_NTSC_PILLARBOX_800];
+        pal_pillarbox_800  <= SCALE_DEFAULT[settings_pkg::SCALE_PAL_PILLARBOX_800];
         backlight          <= settings_pkg::DEFAULT_BACKLIGHT;
         chroma_soft        <= settings_pkg::DEFAULT_CHROMA_SOFT;
         osd_timeout        <= settings_pkg::DEFAULT_OSD_TIMEOUT;

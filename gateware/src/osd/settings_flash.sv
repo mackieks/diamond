@@ -31,7 +31,10 @@
 // decides what to read, erase and program, and they take turns on the flash's pins
 // -----------------------------------------------------------------------------
 
-module settings_flash (
+module settings_flash #(
+    parameter SIM = 0,
+    parameter ENABLE_WRITE = 1          // 0: never programs (the osddemo build)
+)(
     input  wire        i_clk,
 
     // boot: read the settings
@@ -108,6 +111,14 @@ logic                    ready_r       = 1'b0;
 logic                    valid_r       = 1'b0;
 settings_pkg::settings_t settings_r    = '0;
 
+// synthesis translate_off
+initial begin
+    if ($bits(settings_r) != settings_pkg::SETTINGS_BITS) begin
+        $display("ERROR settings_flash: settings_t is not SETTINGS_BITS wide");
+    end
+end
+// synthesis translate_on
+
 // ---- the three operations, and the flash's pins
 wire        read_done;
 wire        erase_done;
@@ -174,7 +185,7 @@ wire rec_ok    = rec_magic_ok && rec_const_ok && (rec_check == CHECK_XOR) && lev
 wire rec_newer = !found || ($signed(rec_seq - best_seq) > 0);
 
 // ============================================================ the record to program
-wire save_now  = i_save && ready_r && !(valid_r && i_save_settings == settings_r);
+wire save_now  = i_save && ready_r && ENABLE_WRITE && !(valid_r && i_save_settings == settings_r);
 
 wire [SETTINGS_BITS-1:0] pending_coded = old_record_coding(pending);
 wire [31:0]              new_w0        = {MAGIC, best_seq + 16'd1};

@@ -25,13 +25,27 @@
 //   4. the pins leave through lcd_pins; DOTCLK is clk_lcd itself, inverted for the
 //      800x480 panel if DOT_INV_800
 //
-// this module only wires the others together
+// this module only wires the others together. The probe registers at the end are the
+// one exception: they're for the GAO probe build (PROBE = 1) and stay here so that its
+// signal names don't change
 //
 // LEDs: RAN_LED = VClock present, LED_75 = video shown, LED_76 = 800x480 panel
 // -----------------------------------------------------------------------------
 
+`include "lcd_variant.vh"
+`ifndef LCD_OSD_DEMO
+`define LCD_OSD_DEMO 0
+`endif
+
 module lcd_top #(
-    parameter DOT_INV_800 = 0           // 1: DOTCLK is inverted for the 800x480 panel
+    parameter SIM = 0,
+    parameter DOT_INV_800 = 0,
+    parameter TESTPAT = `LCD_TESTPAT,   // 1: a test pattern in place of the video (diagnostic)
+    parameter PROBE   = `LCD_PROBE,     // 1: dbg_* registers for the GAO probe build (diagnostic)
+    parameter OSD_DEMO = `LCD_OSD_DEMO, // 1: the demo script drives the OSD (osddemo build)
+    // the scaling choices a fresh flash has, one bit each (settings_pkg::SCALE_*):
+    // settings_pkg's defaults, unless the build variant changes one
+    parameter SCALE_CFG = `LCD_SCALE_CFG
 )(
     // the Wii's digital video
     input  wire       VClock,
@@ -62,21 +76,22 @@ module lcd_top #(
 
 
 // ============================================================ constants
-// ---- durations, in oscillator cycles (25 MHz)
-localparam integer KEY_DEBOUNCE_CYCLES = 262_143;        // 10 ms
-localparam integer KEY_LONG_CYCLES     = 50_000_000;     // 2 s
-localparam integer KEY_SAVE_DELAY      = 1_250_000;      // 50 ms
-localparam integer VCLK_GONE_CYCLES    = 250_000_000;    // 10 s
-localparam integer GC_CONSOLE_GONE     = 2_500_000;      // 100 ms
-localparam integer GC_POLL_PERIOD      = 416_667;        // 16.7 ms
-localparam integer GC_HOLD             = 25_000_000;     // 1 s
-localparam integer GC_REPEAT_FIRST     = 10_000_000;     // 400 ms
-localparam integer GC_REPEAT           = 2_500_000;      // 100 ms
-localparam integer GC_STALE            = 2_500_000;      // 100 ms
+// ---- durations that are shorter in simulation, in oscillator cycles (25 MHz)
+localparam integer KEY_DEBOUNCE_CYCLES = SIM ? 15 : 262_143;             // 10 ms
+localparam integer KEY_LONG_CYCLES     = SIM ? 125_000 : 50_000_000;     // 2 s
+localparam integer KEY_SAVE_DELAY      = SIM ? 25_000 : 1_250_000;       // 50 ms
+localparam integer VCLK_GONE_CYCLES    = SIM ? 131_071 : 250_000_000;    // 10 s
+localparam integer GC_CONSOLE_GONE     = SIM ? 50_000 : 2_500_000;       // 100 ms
+localparam integer GC_POLL_PERIOD      = SIM ? 20_000 : 416_667;         // 16.7 ms
+localparam integer GC_HOLD             = SIM ? 25_000 : 25_000_000;      // 1 s
+localparam integer GC_REPEAT_FIRST     = SIM ? 10_000 : 10_000_000;      // 400 ms
+localparam integer GC_REPEAT           = SIM ? 2_500 : 2_500_000;        // 100 ms
+localparam integer GC_STALE            = SIM ? 50_000 : 2_500_000;       // 100 ms
 // the self-test's window, and the heartbeats it may hold (osd_selftest has the sum)
-localparam integer SELFTEST_WIN_LOG2 = 23;            // 0.34 s windows
-localparam [19:0]  SELFTEST_HB_MIN   = 20'd509600;    // 54 MHz - 10 %
-localparam [19:0]  SELFTEST_HB_MAX   = 20'd622900;    // 54 MHz + 10 %
+localparam integer SELFTEST_WIN_LOG2 = SIM ? 12 : 23;                 // 0.34 s windows
+localparam [19:0]  SELFTEST_HB_MIN   = SIM ? 20'd200 : 20'd509600;    // 54 MHz - 10 %
+localparam [19:0]  SELFTEST_HB_MAX   = SIM ? 20'd400 : 20'd622900;    // 54 MHz + 10 %
+localparam integer INIT_MS_DIV       = SIM ? 1000 : 1;                // the init's delays
 
 // ---- the NV3052C's MADCTL
 localparam [7:0] MADCTL_VENDOR = 8'h0A;    // BGR + SS (source scan right to left)
@@ -171,6 +186,7 @@ wire                               led_showing;
 
 // ---- LCD side: the same state in this domain, the pins
 wire        clk;                             // clk_lcd
+wire        pins_enabled;                    // for the benches (sim/tb/tb_top.sv reads it)
 wire       pins_quiet;
 wire       panel800_lcd;
 wire       use_osc_lcd;
@@ -185,6 +201,7 @@ wire               hs_n;
 wire               vs_n;
 wire               front_porch;
 wire               showing;
+wire [15:0]        underruns;    // for the benches
 wire               scaler_go;
 wire               scaler_kill;
 wire               scaler_black;
@@ -207,7 +224,12 @@ wire [31:0]        store_a_data;
 wire [31:0]        store_b_data;
 wire               de;
 wire [23:0]        rgb;
+wire [23:0]        test_rgb;
+wire [23:0]        picture_rgb;
+wire [10:0]        out_x;
+wire [9:0]         out_y;
 wire               frame_start;
+wire               line_start;
 wire [8:0]         luma_bright;
 wire [8:0]         luma_dark;
 wire [8:0]         chroma_bright;
@@ -258,11 +280,14 @@ wire [3:0]                          colour_temp_level;
 wire                                panel_request_toggle;
 wire [1:0]                          panel_request_type;
 wire                                osd_idle_start;
+wire                                osd_overrun;    // for the benches
 wire [9:0]                          status_layout_addr;
 wire [9:0]                          status_layout_waddr;
+wire [9:0]                          demo_addr;
 wire                                status_layout_we;
 wire [17:0]                         layout_data;
 wire [17:0]                         status_layout_wdata;
+wire [15:0]                         glyph_data;
 wire                                osd_hs_n;
 wire                                osd_vs_n;
 wire                                osd_de;
@@ -358,9 +383,20 @@ line_store u_line_store (
 );
 
 // ============================================================ oscillator side
-OSC u_osc (.OSCOUT(osc));
-defparam u_osc.FREQ_DIV = 10;     // 250 / 10 = 25 MHz (+-5 %)
-defparam u_osc.DEVICE = "GW1NR-9C";
+generate
+    if (SIM) begin : g_simosc
+        // a model of the oscillator: 25 MHz
+        logic osc_model = 1'b0;
+        always begin : oscillator
+            #20 osc_model = ~osc_model;
+        end
+        assign osc = osc_model;
+    end else begin : g_osc
+        OSC u_osc (.OSCOUT(osc));
+        defparam u_osc.FREQ_DIV = 10;     // 250 / 10 = 25 MHz (+-5 %)
+        defparam u_osc.DEVICE = "GW1NR-9C";
+    end
+endgenerate
 
 vclk_watchdog #(
     .GONE_CYCLES (VCLK_GONE_CYCLES)
@@ -447,8 +483,11 @@ osd_selftest #(
 );
 
 // ---- settings in user flash: read at power-up, before the PLL and the panel's init
-// start; Save & Exit stores the menu's settings
-settings_flash u_flash (
+// start; Save & Exit stores the menu's settings (not in the osddemo build)
+settings_flash #(
+    .SIM          (SIM),
+    .ENABLE_WRITE (OSD_DEMO == 0)
+) u_flash (
     .i_clk           (osc),
     .i_start         (flash_start),
     .o_ready         (flash_ready),
@@ -527,7 +566,9 @@ clock_source u_source (
     .o_output_enable  (output_enable)
 );
 
-lcd_clock u_clock (
+lcd_clock #(
+    .SIM (SIM)
+) u_clock (
     .i_vclk         (VClock),
     .i_osc          (osc),
     .i_panel800     (panel800),
@@ -542,7 +583,8 @@ lcd_clock u_clock (
 // and gate-voltage values, read from the layout RAM. The raster still drives HSync and
 // VSync; the panel places the picture by DE
 lcd_spi_init #(
-    .CLK_FREQ (25_000_000)
+    .CLK_FREQ (25_000_000),
+    .MS_DIV   (INIT_MS_DIV)
 ) u_panel_init (
     .i_clk      (osc),
     .i_start    (init_start),
@@ -629,9 +671,8 @@ colour_ctl u_colour_ctl (
     .o_temp_blue     (temp_blue)
 );
 
-// the scaling choices are the menu's. The scaler can also take the nearest pixel
-// instead of interpolating; no setting asks for that
-assign scale[settings_pkg::SCALE_NEAREST]     = 1'b0;
+// the scaling choices: the menu's, and the build's "no interpolation" switch
+assign scale[settings_pkg::SCALE_NEAREST]     = SCALE_CFG[settings_pkg::SCALE_NEAREST];
 assign scale[settings_pkg::SCALE_NEAREST-1:0] = menu_scaling;
 
 out_ctrl u_out_ctrl (
@@ -682,7 +723,7 @@ out_ctrl u_out_ctrl (
     .o_locked              (),
     .o_showing             (showing),
     .o_frames              (),
-    .o_underruns           (),
+    .o_underruns           (underruns),
     .o_early_starts        (),
     .o_status_valid        (status_valid),
     .o_status_pal          (status_pal),
@@ -736,20 +777,48 @@ scaler u_scaler (
     .o_rgb           (rgb)
 );
 
-// the menu times itself by the start of each frame
-frame_start u_frame_start (
+// where the scaler's picture is in the frame. The menu times itself by the frame's start;
+// the pixel and line counts are for the test pattern and the probe, and synthesis leaves
+// them out of a build that has neither
+raster_position u_position (
     .i_clk         (clk),
     .i_vs_n        (vs_n),
-    .o_frame_start (frame_start)
+    .i_de          (de),
+    .o_x           (out_x),
+    .o_y           (out_y),
+    .o_frame_start (frame_start),
+    .o_line_start  (line_start)
 );
 
+// the internal test pattern instead of the video (TESTPAT builds, diagnostic)
+test_pattern u_test_pattern (
+    .i_clk         (clk),
+    .i_panel800    (panel800_lcd),
+    .i_out_width   (out_width),
+    .i_hs_n        (hs_n),
+    .i_de          (de),
+    .i_frame_start (frame_start),
+    .i_x           (out_x),
+    .i_y           (out_y),
+    .o_rgb         (test_rgb)
+);
+
+assign picture_rgb = (TESTPAT != 0) ? test_rgb : rgb;
+
 // ---- the OSD
-osd_menu u_menu (
+osd_menu #(
+    .DEMO          (OSD_DEMO),
+    .SCALE_DEFAULT (SCALE_CFG)
+) u_menu (
     .i_clk            (clk),
     .i_panel_type     (panel_type_lcd),
     .i_frame          (frame_start),
+    .i_idle_start     (osd_idle_start),
+    .i_showing        (showing),
     .i_event          (gc_event_lcd),
     .i_auto_status    (vclk_gone_lcd),
+    .o_demo_addr      (demo_addr),
+    .i_demo_data      (glyph_data),
     .o_menu_open      (menu_open),
     .o_page           (menu_page),
     .o_row            (menu_row),
@@ -810,13 +879,15 @@ osd_status u_status (
     .o_layout_wdata        (status_layout_wdata)
 );
 
-osd_render u_osd (
+osd_render #(
+    .DEMO (OSD_DEMO)
+) u_osd (
     .i_clk            (clk),
     .i_panel800       (panel800_lcd),
     .i_hs_n           (hs_n),
     .i_vs_n           (vs_n),
     .i_de             (de),
-    .i_rgb            (rgb),
+    .i_rgb            (picture_rgb),
     .o_hs_n           (osd_hs_n),
     .o_vs_n           (osd_vs_n),
     .o_de             (osd_de),
@@ -837,20 +908,24 @@ osd_render u_osd (
     .i_status_we      (status_layout_we),
     .i_status_waddr   (status_layout_waddr),
     .i_status_wdata   (status_layout_wdata),
+    .i_demo_addr      (demo_addr),
+    .o_glyph_data     (glyph_data),
     .i_init_clk       (osc),
     .i_init_addr      (init_addr),
     .o_init_data      (init_data),
-    .o_overrun        ()
+    .o_overrun        (osd_overrun)
 );
 
 // ---- the pins
-lcd_pins u_pins (
+lcd_pins #(
+    .SIM (SIM)
+) u_pins (
     .i_clk           (clk),
     .i_rst           (lcd_rst),
     .i_enable        (output_enable),
     .i_quiet_request (quiet_request),
     .i_dot_invert    (panel800_lcd && (DOT_INV_800 != 0)),
-    .o_enabled       (),
+    .o_enabled       (pins_enabled),
     .o_quiet         (pins_quiet),
     .i_frame_vs_n    (vs_n),
     .i_front_porch   (front_porch),
@@ -870,5 +945,52 @@ lcd_pins u_pins (
 assign RAN_LED = vclk_alive;
 assign LED_75  = led_showing;
 assign LED_76  = panel800;
+
+// ============================================================ probe registers (diagnostic)
+// for the GAO probe build (PROBE = 1); they stay 0 otherwise
+// clk_lcd: output line 240 of a shown frame, with its scaler parameters
+logic        dbg_trig  /* synthesis syn_keep=1 */ = 1'b0;
+logic        dbg_de    /* synthesis syn_keep=1 */ = 1'b0;
+logic [23:0] dbg_rgb   /* synthesis syn_keep=1 */ = 24'd0;
+logic [27:0] dbg_pos0  /* synthesis syn_keep=1 */ = 28'd0;
+logic [17:0] dbg_step  /* synthesis syn_keep=1 */ = 18'd0;
+logic [10:0] dbg_xlim  /* synthesis syn_keep=1 */ = 11'd0;
+logic [4:0]  dbg_wv    /* synthesis syn_keep=1 */ = 5'd0;
+logic        dbg_black /* synthesis syn_keep=1 */ = 1'b0;
+always_ff @(posedge clk) begin : probe_lcd
+    if (PROBE != 0) begin
+        dbg_trig <= line_start && (out_y == 10'd240) && showing;
+        dbg_de   <= de;
+        dbg_rgb  <= rgb;
+        if (scaler_go) begin
+            dbg_pos0  <= scaler_pos0;
+            dbg_step  <= scaler_step;
+            dbg_xlim  <= scaler_src_width;
+            dbg_wv    <= scaler_weight;
+            dbg_black <= scaler_black;
+        end
+    end
+end
+// VClock: the decoded pixels of input active line 240
+logic       dbg_vtrig /* synthesis syn_keep=1 */ = 1'b0;
+logic       dbg_vce   /* synthesis syn_keep=1 */ = 1'b0;
+logic       dbg_vde   /* synthesis syn_keep=1 */ = 1'b0;
+logic       dbg_vcb   /* synthesis syn_keep=1 */ = 1'b0;
+logic [7:0] dbg_vy    /* synthesis syn_keep=1 */ = 8'd0;
+logic [7:0] dbg_vc    /* synthesis syn_keep=1 */ = 8'd0;
+logic       vde_q = 1'b0;
+always_ff @(posedge VClock) begin : probe_vclk
+    if (PROBE != 0) begin
+        if (pix_ce) begin
+            vde_q <= pix_de;
+        end
+        dbg_vtrig <= pix_ce && pix_de && !vde_q && (src_line == 10'd240);
+        dbg_vce   <= pix_ce;
+        dbg_vde   <= pix_de;
+        dbg_vcb   <= pix_is_cb;
+        dbg_vy    <= pix_y;
+        dbg_vc    <= pix_c;
+    end
+end
 
 endmodule

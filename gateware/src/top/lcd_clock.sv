@@ -18,9 +18,16 @@
 // reset), and without the force the DCS's glitchless logic may wait for an edge of
 // the clock it last used, which never comes. On the way back the caller holds the
 // LCD side while the forced switch happens
+//
+// SIM = 1: a behavioural model. The output clock follows the measured VClock period
+// (x 12 / 7 or x 3 / 2), stops in reset and locks 20 us after reset is released. Its
+// DCS is pessimistic on purpose: unforced, it hands over only on a rising edge of the
+// clock it's using, and forcing doesn't update that state
 // -----------------------------------------------------------------------------
 
-module lcd_clock (
+module lcd_clock #(
+    parameter SIM = 0
+)(
     input  wire i_vclk,
     input  wire i_osc,
 
@@ -46,62 +53,125 @@ localparam [5:0] IDSEL_800  = ~(IDIV_800 - 1);
 localparam [5:0] FBDSEL_640 = ~(FBDIV_640 - 1);
 localparam [5:0] FBDSEL_800 = ~(FBDIV_800 - 1);
 
-wire [5:0] idsel  = i_panel800 ? IDSEL_800 : IDSEL_640;
-wire [5:0] fbdsel = i_panel800 ? FBDSEL_800 : FBDSEL_640;
-wire       pll_out;
-wire       pll_lock;
+generate if (SIM) begin : g_sim
+    // synthesis translate_off
+    realtime t_prev = 0, vclk_period = 0;
+    logic clk_model  = 1'b0;
+    logic lock_model = 1'b0;
+    logic dcs_on_osc = 1'b0;    // the DCS's glitchless state: 0 PLL, 1 oscillator
 
-rPLL u_pll (
-    .CLKOUT   (pll_out),
-    .LOCK     (pll_lock),
-    .CLKOUTP  (),
-    .CLKOUTD  (),
-    .CLKOUTD3 (),
-    .RESET    (i_pll_reset),
-    .RESET_P  (1'b0),
-    .CLKIN    (i_vclk),
-    .CLKFB    (1'b0),
-    .FBDSEL   (fbdsel),
-    .IDSEL    (idsel),
-    .ODSEL    (6'd0),
-    .PSDA     (4'd0),
-    .DUTYDA   (4'd0),
-    .FDLY     (4'd0)
-);
-defparam u_pll.FCLKIN           = "54";
-defparam u_pll.DYN_IDIV_SEL     = "true";
-defparam u_pll.IDIV_SEL         = IDIV_640 - 1;     // static, for the tools
-defparam u_pll.DYN_FBDIV_SEL    = "true";
-defparam u_pll.FBDIV_SEL        = FBDIV_640 - 1;
-defparam u_pll.DYN_ODIV_SEL     = "false";
-defparam u_pll.ODIV_SEL         = ODIV;
-defparam u_pll.PSDA_SEL         = "0000";
-defparam u_pll.DYN_DA_EN        = "true";
-defparam u_pll.DUTYDA_SEL       = "1000";
-defparam u_pll.CLKOUT_FT_DIR    = 1'b1;
-defparam u_pll.CLKOUTP_FT_DIR   = 1'b1;
-defparam u_pll.CLKOUT_DLY_STEP  = 0;
-defparam u_pll.CLKOUTP_DLY_STEP = 0;
-defparam u_pll.CLKFB_SEL        = "internal";
-defparam u_pll.CLKOUT_BYPASS    = "false";
-defparam u_pll.CLKOUTP_BYPASS   = "false";
-defparam u_pll.CLKOUTD_BYPASS   = "false";
-defparam u_pll.DYN_SDIV_SEL     = 2;
-defparam u_pll.CLKOUTD_SRC      = "CLKOUT";
-defparam u_pll.CLKOUTD3_SRC     = "CLKOUT";
-defparam u_pll.DEVICE           = "GW1NR-9C";
+    always @(posedge i_vclk) begin : measure_vclk
+        if (t_prev != 0) begin
+            vclk_period = $realtime - t_prev;
+        end
+        t_prev = $realtime;
+    end
 
-DCS u_dcs (
-    .CLK0     (pll_out),
-    .CLK1     (i_osc),
-    .CLK2     (1'b0),
-    .CLK3     (1'b0),
-    .CLKSEL   (i_use_osc ? 4'b0010 : 4'b0001),
-    .SELFORCE (i_force_switch),
-    .CLKOUT   (o_clk)
-);
-defparam u_dcs.DCS_MODE = "RISING";
+    initial begin : pll_output
+        forever begin
+            if (i_pll_reset || vclk_period == 0) begin
+                clk_model = 1'b0;
+                #50;
+            end else begin
+                // a clk_lcd period is IDIV / FBDIV VClock periods
+                if (i_panel800) begin
+                    #(vclk_period * IDIV_800 / FBDIV_800 / 2.0) clk_model = ~clk_model;
+                end else begin
+                    #(vclk_period * IDIV_640 / FBDIV_640 / 2.0) clk_model = ~clk_model;
+                end
+            end
+        end
+    end
 
-assign o_locked = pll_lock;
+    always @(posedge i_pll_reset) begin : lock_lost
+        lock_model = 1'b0;
+    end
+    always @(negedge i_pll_reset) begin : lock_after_reset
+        #20000;
+        if (!i_pll_reset) begin
+            lock_model = 1'b1;
+        end
+    end
+    initial begin : lock_at_start
+        if (!i_pll_reset) begin
+            #20000 lock_model = 1'b1;
+        end
+    end
+
+    // the DCS state moves only on an edge of the clock it's on
+    always @(posedge clk_model) begin : dcs_to_osc
+        if (!dcs_on_osc && i_use_osc) begin
+            dcs_on_osc <= 1'b1;
+        end
+    end
+    always @(posedge i_osc) begin : dcs_to_pll
+        if (dcs_on_osc && !i_use_osc) begin
+            dcs_on_osc <= 1'b0;
+        end
+    end
+
+    assign o_clk = i_force_switch ? (i_use_osc ? i_osc : clk_model)
+                                     : (dcs_on_osc ? i_osc : clk_model);
+    assign o_locked = lock_model;
+    // synthesis translate_on
+end else begin : g_pll
+    wire [5:0] idsel  = i_panel800 ? IDSEL_800 : IDSEL_640;
+    wire [5:0] fbdsel = i_panel800 ? FBDSEL_800 : FBDSEL_640;
+    wire       pll_out;
+    wire       pll_lock;
+
+    rPLL u_pll (
+        .CLKOUT   (pll_out),
+        .LOCK     (pll_lock),
+        .CLKOUTP  (),
+        .CLKOUTD  (),
+        .CLKOUTD3 (),
+        .RESET    (i_pll_reset),
+        .RESET_P  (1'b0),
+        .CLKIN    (i_vclk),
+        .CLKFB    (1'b0),
+        .FBDSEL   (fbdsel),
+        .IDSEL    (idsel),
+        .ODSEL    (6'd0),
+        .PSDA     (4'd0),
+        .DUTYDA   (4'd0),
+        .FDLY     (4'd0)
+    );
+    defparam u_pll.FCLKIN           = "54";
+    defparam u_pll.DYN_IDIV_SEL     = "true";
+    defparam u_pll.IDIV_SEL         = IDIV_640 - 1;     // static, for the tools
+    defparam u_pll.DYN_FBDIV_SEL    = "true";
+    defparam u_pll.FBDIV_SEL        = FBDIV_640 - 1;
+    defparam u_pll.DYN_ODIV_SEL     = "false";
+    defparam u_pll.ODIV_SEL         = ODIV;
+    defparam u_pll.PSDA_SEL         = "0000";
+    defparam u_pll.DYN_DA_EN        = "true";
+    defparam u_pll.DUTYDA_SEL       = "1000";
+    defparam u_pll.CLKOUT_FT_DIR    = 1'b1;
+    defparam u_pll.CLKOUTP_FT_DIR   = 1'b1;
+    defparam u_pll.CLKOUT_DLY_STEP  = 0;
+    defparam u_pll.CLKOUTP_DLY_STEP = 0;
+    defparam u_pll.CLKFB_SEL        = "internal";
+    defparam u_pll.CLKOUT_BYPASS    = "false";
+    defparam u_pll.CLKOUTP_BYPASS   = "false";
+    defparam u_pll.CLKOUTD_BYPASS   = "false";
+    defparam u_pll.DYN_SDIV_SEL     = 2;
+    defparam u_pll.CLKOUTD_SRC      = "CLKOUT";
+    defparam u_pll.CLKOUTD3_SRC     = "CLKOUT";
+    defparam u_pll.DEVICE           = "GW1NR-9C";
+
+    DCS u_dcs (
+        .CLK0     (pll_out),
+        .CLK1     (i_osc),
+        .CLK2     (1'b0),
+        .CLK3     (1'b0),
+        .CLKSEL   (i_use_osc ? 4'b0010 : 4'b0001),
+        .SELFORCE (i_force_switch),
+        .CLKOUT   (o_clk)
+    );
+    defparam u_dcs.DCS_MODE = "RISING";
+
+    assign o_locked = pll_lock;
+end endgenerate
 
 endmodule

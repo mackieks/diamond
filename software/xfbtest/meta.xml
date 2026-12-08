@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>xfbtest</name>
+  <coder>Diamond</coder>
+  <version>1</version>
+  <short_description>Frame-buffer capture test</short_description>
+  <long_description>Sends a get-ready packet on the controller ports, then shows a frame buffer of known bytes, for the Diamond capture build to record off the VI bus.</long_description>
+</app>

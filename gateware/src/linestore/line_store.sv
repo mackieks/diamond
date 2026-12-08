@@ -65,6 +65,20 @@ localparam integer MEMORY_BITS  = 11;
 localparam integer MEMORY_WORDS = 1 << MEMORY_BITS;
 localparam integer WORD_BITS    = 32;    // of a pair (line_store_pkg::pair_t)
 
+// synthesis translate_off
+initial begin
+    if (SLOT_PAIRS != (SLOT_BLOCKS << BLOCK_BITS)) begin
+        $display("ERROR line_store: a slot is not SLOT_BLOCKS blocks");
+    end
+    if ((line_store_pkg::STORE_LINES / 2) * SLOT_PAIRS != 3 * MEMORY_WORDS) begin
+        $display("ERROR line_store: a bank does not fill its three memories");
+    end
+    if (line_store_pkg::STORE_LINES != 32) begin
+        $display("ERROR line_store: the slot is taken as the line's low 5 bits");
+    end
+end
+// synthesis translate_on
+
 // ============================================================ declarations
 // ---- the memories: three per bank. Their words are plain vectors that hold a pair
 logic [WORD_BITS-1:0] mem_a0 [0:MEMORY_WORDS-1];

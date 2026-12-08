@@ -1,0 +1,19 @@
+//jtagsel_test_top, GW1NR-LV9QN88PC6/I5
+//The four JTAG pins as ordinary I/O (the build sets "JTAG as regular IO"); bank 3, 1.8 V.
+//JTAGSEL_N (pin 4) has no constraint: with the JTAG pins as I/O it is a dedicated input.
+
+IO_LOC "jtag_tms" 5;
+IO_PORT "jtag_tms" IO_TYPE=LVCMOS18 PULL_MODE=UP BANK_VCCIO=1.8;
+IO_LOC "jtag_tck" 6;
+IO_PORT "jtag_tck" IO_TYPE=LVCMOS18 PULL_MODE=UP BANK_VCCIO=1.8;
+IO_LOC "jtag_tdi" 7;
+IO_PORT "jtag_tdi" IO_TYPE=LVCMOS18 PULL_MODE=UP BANK_VCCIO=1.8;
+//TDO (pin 8) isn't used by the design.
+
+// LEDs (active high)
+IO_LOC "RAN_LED" 74;
+IO_PORT "RAN_LED" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=4 BANK_VCCIO=3.3;
+IO_LOC "LED_75" 75;
+IO_PORT "LED_75" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=4 BANK_VCCIO=3.3;
+IO_LOC "LED_76" 76;
+IO_PORT "LED_76" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=4 BANK_VCCIO=3.3;

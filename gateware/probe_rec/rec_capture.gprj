@@ -1,0 +1,17 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1NR-9C" pn="GW1NR-LV9QN88PC6/I5">gw1nr9c-004</Device>
+    <FileList>
+        <File path="../src/probe/rec_capture_top.v" type="file.verilog" enable="1"/>
+        <File path="../src/probe/vi_field_stats.v" type="file.verilog" enable="1"/>
+        <File path="../src/probe/rec_blackbox.v" type="file.verilog" enable="1"/>
+        <File path="../src/frontend/vi_input_capture.v" type="file.verilog" enable="1"/>
+        <File path="../src/frontend/gc_decoder.v" type="file.verilog" enable="1"/>
+        <File path="../constraints/board.cst" type="file.cst" enable="1"/>
+        <File path="../constraints/rec_capture.sdc" type="file.sdc" enable="1"/>
+        <File path="../src/probe/rec_capture.rao" type="file.gao" enable="1"/>
+    </FileList>
+</Project>
