@@ -65,7 +65,7 @@ TODO: On the next board rev, I want to split SI input and output onto separate F
 
 ### OSD Renderer
 
-The monochrome OSD is generated programmatically from mockup PNGs I made, and stored as glyph and layout ROMs inside two BSRAMs. It's rendered on the fly, one line ahead of scanout, by a series of very small drawing state machines. In the 80-
+The monochrome OSD is generated programmatically from mockup PNGs I made, and stored as glyph and layout ROMs inside two BSRAMs. It's rendered on the fly, one line ahead of scanout, by a series of very small drawing state machines. The live video timing and latency readouts are calculated during the lines after the OSD.
 
 I decided against a GCVideo-style softcore CPU for a few reasons:
 
