@@ -19,7 +19,7 @@ Diamond uses a very cheap QFN FPGA, making custom boards easy to spin up. The ga
 - Low-cost Gowin GW1NR-LV9QN88P FPGA (same as Tang Nano 9K)
 - Wii VI input, RGB24 LCD output
 - Supports 640x480 and 800x480 RGB24 LCDs of all sizes, with SPI init support
-- Flawless handling of every NTSC and PAL Wii video mode with sharp scaling
+- Flawless handling of every NTSC and PAL Wii video mode with bob deinterlacing and sharp scaling
 - Exceedingly low latency (250us worst-case NTSC, 1.8ms worst-case PAL)
 - Smart GameCube controller polling that works in all Wii software
 - In-game LCD brightness control HUD and OSD, via GC button combo
